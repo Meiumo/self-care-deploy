@@ -1,0 +1,31 @@
+---
+- name: Install nginx
+  apt:
+    name: nginx
+    state: present
+
+- name: Deploy nginx config
+  template:
+    src: api.conf.j2
+    dest: /etc/nginx/sites-available/api
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable site
+  file:
+    src: /etc/nginx/sites-available/api
+    dest: /etc/nginx/sites-enabled/api
+    state: link
+  notify: Reload nginx
+
+- name: Remove default site
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Start and enable nginx
+  systemd:
+    name: nginx
+    enabled: true
+    state: started

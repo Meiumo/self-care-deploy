@@ -1,0 +1,26 @@
+---
+# Первичная настройка сервера. Запускать один раз.
+# ansible-playbook playbooks/setup.yml --ask-vault-pass
+- hosts: vps
+  become: true
+  roles:
+    - common
+    - docker
+    - nginx
+    - certbot
+  post_tasks:
+    - name: Create app directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: "0750"
+
+    - name: Deploy .env file
+      template:
+        src: ../templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: "0600"

@@ -1,0 +1,4 @@
+# Зашифровать командой: ansible-vault encrypt group_vars/all/vault.yml
+vault_postgres_password: CHANGE_ME
+vault_jwt_secret: CHANGE_ME
+vault_gitlab_registry_token: CHANGE_ME

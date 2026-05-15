@@ -1,0 +1,7 @@
+app_user: selfcare
+app_dir: /opt/selfcare/backend
+
+domain: api.YOUR_DOMAIN.ru
+
+gitlab_registry: registry.gitlab.com
+gitlab_image: "{{ gitlab_registry }}/YOUR_NAMESPACE/self-care-backend/api"

@@ -1,0 +1,21 @@
+---
+- name: Install certbot
+  apt:
+    name:
+      - certbot
+      - python3-certbot-nginx
+    state: present
+
+- name: Obtain SSL certificate
+  command: >
+    certbot --nginx -d {{ domain }}
+    --non-interactive --agree-tos -m admin@{{ domain }}
+    --redirect
+  args:
+    creates: /etc/letsencrypt/live/{{ domain }}/fullchain.pem
+
+- name: Enable certbot auto-renewal timer
+  systemd:
+    name: certbot.timer
+    enabled: true
+    state: started
