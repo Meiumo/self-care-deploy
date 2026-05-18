@@ -12,15 +12,15 @@
       - ufw
       - fail2ban
       - unattended-upgrades
+      - python3
+      - python3-pip
     state: present
 
-- name: Create app user
+- name: Create app user (без docker группы — добавляется в роли docker)
   user:
     name: "{{ app_user }}"
     shell: /bin/bash
     create_home: true
-    groups: docker
-    append: true
 
 - name: Configure UFW — allow SSH
   ufw:

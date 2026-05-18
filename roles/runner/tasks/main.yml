@@ -1,0 +1,54 @@
+---
+- name: Create github-runner user
+  user:
+    name: github-runner
+    shell: /bin/bash
+    create_home: true
+    groups: docker
+    append: true
+
+- name: Create runner directory
+  file:
+    path: /opt/github-runner
+    state: directory
+    owner: github-runner
+    group: github-runner
+    mode: "0755"
+
+- name: Download GitHub Actions runner
+  get_url:
+    url: "https://github.com/actions/runner/releases/download/v{{ github_runner_version }}/actions-runner-linux-x64-{{ github_runner_version }}.tar.gz"
+    dest: /tmp/actions-runner.tar.gz
+    mode: "0644"
+
+- name: Extract runner
+  unarchive:
+    src: /tmp/actions-runner.tar.gz
+    dest: /opt/github-runner
+    remote_src: true
+    owner: github-runner
+    group: github-runner
+
+- name: Configure runner
+  become_user: github-runner
+  command: >
+    ./config.sh
+    --url "{{ github_runner_url }}"
+    --token "{{ vault_github_runner_token }}"
+    --name "vps-runner"
+    --labels "self-hosted,linux,x64"
+    --unattended
+  args:
+    chdir: /opt/github-runner
+    creates: /opt/github-runner/.runner
+
+- name: Install runner as systemd service
+  command: ./svc.sh install github-runner
+  args:
+    chdir: /opt/github-runner
+    creates: /etc/systemd/system/actions.runner.Meiumo-self-care-backend.vps-runner.service
+
+- name: Start runner service
+  command: ./svc.sh start
+  args:
+    chdir: /opt/github-runner

@@ -1,7 +1,9 @@
 app_user: selfcare
 app_dir: /opt/selfcare/backend
 
-domain: api.YOUR_DOMAIN.ru
+domain: api.selfcareapp.ru
 
-gitlab_registry: registry.gitlab.com
-gitlab_image: "{{ gitlab_registry }}/YOUR_NAMESPACE/self-care-backend/api"
+github_actor: Meiumo
+github_image: "ghcr.io/Meiumo/self-care-backend/api"
+github_runner_version: "2.334.0"
+github_runner_url: "https://github.com/Meiumo/self-care-backend"

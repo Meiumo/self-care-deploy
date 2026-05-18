@@ -4,6 +4,14 @@
     name: nginx
     state: present
 
+- name: Create certbot webroot directory
+  file:
+    path: /var/www/certbot
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+
 - name: Deploy nginx config
   template:
     src: api.conf.j2

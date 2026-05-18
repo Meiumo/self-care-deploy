@@ -8,14 +8,31 @@
 
 - name: Obtain SSL certificate
   command: >
-    certbot --nginx -d {{ domain }}
-    --non-interactive --agree-tos -m admin@{{ domain }}
-    --redirect
+    certbot certonly --webroot
+    -w /var/www/certbot
+    -d {{ domain }}
+    --non-interactive --agree-tos
+    -m admin@{{ domain }}
   args:
     creates: /etc/letsencrypt/live/{{ domain }}/fullchain.pem
+
+- name: Deploy nginx config with SSL
+  template:
+    src: "{{ playbook_dir }}/../roles/nginx/templates/api_ssl.conf.j2"
+    dest: /etc/nginx/sites-available/api
+    mode: "0644"
+  notify: Reload nginx
 
 - name: Enable certbot auto-renewal timer
   systemd:
     name: certbot.timer
     enabled: true
     state: started
+
+- name: Add nginx reload to certbot renewal hooks
+  copy:
+    dest: /etc/letsencrypt/renewal-hooks/post/nginx-reload.sh
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      systemctl reload nginx

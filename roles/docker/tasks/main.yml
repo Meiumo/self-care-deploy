@@ -5,6 +5,7 @@
       - ca-certificates
       - gnupg
       - lsb-release
+      - python3-docker
     state: present
 
 - name: Add Docker GPG key
@@ -33,8 +34,14 @@
     enabled: true
     state: started
 
-- name: Log in to GitLab Container Registry
-  docker_login:
-    registry: "{{ gitlab_registry }}"
-    username: deploy
-    password: "{{ vault_gitlab_registry_token }}"
+- name: Add app user to docker group
+  user:
+    name: "{{ app_user }}"
+    groups: docker
+    append: true
+
+- name: Log in to GHCR
+  community.docker.docker_login:
+    registry: ghcr.io
+    username: "{{ github_actor }}"
+    password: "{{ vault_github_pat }}"

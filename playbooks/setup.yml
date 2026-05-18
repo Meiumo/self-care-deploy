@@ -6,6 +6,7 @@
   roles:
     - common
     - docker
+    - runner
     - nginx
     - certbot
   post_tasks:
@@ -14,7 +15,7 @@
         path: "{{ app_dir }}"
         state: directory
         owner: "{{ app_user }}"
-        group: "{{ app_user }}"
+        group: docker
         mode: "0750"
 
     - name: Deploy .env file
@@ -22,5 +23,13 @@
         src: ../templates/env.j2
         dest: "{{ app_dir }}/.env"
         owner: "{{ app_user }}"
-        group: "{{ app_user }}"
-        mode: "0600"
+        group: docker
+        mode: "0660"
+
+    - name: Copy docker-compose.yml
+      copy:
+        src: ../docker-compose.prod.yml
+        dest: "{{ app_dir }}/docker-compose.yml"
+        owner: "{{ app_user }}"
+        group: docker
+        mode: "0644"
