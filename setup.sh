@@ -1,57 +1,45 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ─── Цвета и стили ────────────────────────────────────────────────────────────
+# ─── TTY + цвета ──────────────────────────────────────────────────────────────
 
-RESET='\033[0m'
-BOLD='\033[1m'
-DIM='\033[2m'
+if [ -t 1 ]; then
+    BOLD="$(printf '\033[1m')"
+    DIM="$(printf '\033[2m')"
+    RESET="$(printf '\033[0m')"
+    RED="$(printf '\033[31m')"
+    GREEN="$(printf '\033[32m')"
+    YELLOW="$(printf '\033[33m')"
+    BLUE="$(printf '\033[34m')"
+    CYAN="$(printf '\033[36m')"
+    WHITE="$(printf '\033[97m')"
+    GRAY="$(printf '\033[90m')"
+else
+    BOLD="" DIM="" RESET="" RED="" GREEN="" YELLOW=""
+    BLUE="" CYAN="" WHITE="" GRAY=""
+fi
 
-WHITE='\033[97m'
-CYAN='\033[96m'
-GREEN='\033[92m'
-YELLOW='\033[93m'
-MAGENTA='\033[95m'
-RED='\033[91m'
-GRAY='\033[90m'
+# ─── Вывод ────────────────────────────────────────────────────────────────────
 
-# ─── Helpers ──────────────────────────────────────────────────────────────────
-
-header() {
-    echo ""
-    echo -e "  ${BOLD}${CYAN}$1${RESET}"
-    echo -e "  ${GRAY}$(printf '─%.0s' {1..46})${RESET}"
-}
-
-label() {
-    echo -e "  ${DIM}${GRAY}$1${RESET}"
-}
-
-success() {
-    echo -e "  ${GREEN}✓${RESET}  $1"
-}
-
-info() {
-    echo -e "  ${GRAY}ℹ${RESET}  ${DIM}$1${RESET}"
-}
-
-warn() {
-    echo -e "  ${YELLOW}!${RESET}  $1"
-}
+section() { printf "\n${BOLD}${BLUE}==>  %s${RESET}\n" "$1"; }
+ok()      { printf "  ${GREEN}✔${RESET}  %s\n" "$1"; }
+info()    { printf "  ${GRAY}·${RESET}  ${DIM}%s${RESET}\n" "$1"; }
+warn()    { printf "  ${YELLOW}!${RESET}  %s\n" "$1"; }
+die()     { printf "\n  ${RED}✖  %s${RESET}\n\n" "$1" >&2; exit 1; }
+divider() { printf "${GRAY}%s${RESET}\n" "    ────────────────────────────────────────"; }
 
 ask() {
-    local prompt="$1" varname="$2" default="${3:-}"
-    local value
+    local prompt="$1" varname="$2" default="${3:-}" value
     if [[ -n "$default" ]]; then
-        printf "  ${CYAN}›${RESET} ${WHITE}%s${RESET} ${GRAY}[%s]${RESET}: " "$prompt" "$default"
+        printf "  ${CYAN}?${RESET}  ${WHITE}%s${RESET} ${GRAY}(%s)${RESET}: " "$prompt" "$default"
         read -r value
         value="${value:-$default}"
     else
-        printf "  ${CYAN}›${RESET} ${WHITE}%s${RESET}: " "$prompt"
+        printf "  ${CYAN}?${RESET}  ${WHITE}%s${RESET}: " "$prompt"
         read -r value
         while [[ -z "$value" ]]; do
-            printf "  ${RED}✗${RESET} ${DIM}Поле обязательно.${RESET}\n"
-            printf "  ${CYAN}›${RESET} ${WHITE}%s${RESET}: " "$prompt"
+            printf "  ${RED}✖${RESET}  ${DIM}Обязательное поле.${RESET}\n"
+            printf "  ${CYAN}?${RESET}  ${WHITE}%s${RESET}: " "$prompt"
             read -r value
         done
     fi
@@ -59,35 +47,24 @@ ask() {
 }
 
 ask_secret() {
-    local prompt="$1" varname="$2" autogen="${3:-false}"
-    local value
+    local prompt="$1" varname="$2" autogen="${3:-false}" value
     if [[ "$autogen" == true ]]; then
         local generated
         generated=$(openssl rand -base64 32 | tr -dc 'A-Za-z0-9' | head -c 40)
-        printf "  ${CYAN}›${RESET} ${WHITE}%s${RESET} ${GRAY}[Enter = сгенерировать]${RESET}: " "$prompt"
-        read -rs value
-        echo
+        printf "  ${CYAN}?${RESET}  ${WHITE}%s${RESET} ${GRAY}(Enter = авто)${RESET}: " "$prompt"
+        read -rs value; echo
         value="${value:-$generated}"
-        if [[ "$value" == "$generated" ]]; then
-            info "сгенерировано автоматически"
-        fi
+        [[ "$value" == "$generated" ]] && info "сгенерировано автоматически"
     else
-        printf "  ${CYAN}›${RESET} ${WHITE}%s${RESET}: " "$prompt"
-        read -rs value
-        echo
+        printf "  ${CYAN}?${RESET}  ${WHITE}%s${RESET}: " "$prompt"
+        read -rs value; echo
         while [[ -z "$value" ]]; do
-            printf "  ${RED}✗${RESET} ${DIM}Поле обязательно.${RESET}\n"
-            printf "  ${CYAN}›${RESET} ${WHITE}%s${RESET}: " "$prompt"
-            read -rs value
-            echo
+            printf "  ${RED}✖${RESET}  ${DIM}Обязательное поле.${RESET}\n"
+            printf "  ${CYAN}?${RESET}  ${WHITE}%s${RESET}: " "$prompt"
+            read -rs value; echo
         done
     fi
     printf -v "$varname" '%s' "$value"
-}
-
-step() {
-    echo ""
-    echo -e "  ${BOLD}${MAGENTA}$1${RESET}"
 }
 
 sed_inplace() {
@@ -101,106 +78,107 @@ sed_inplace() {
 # ─── Баннер ───────────────────────────────────────────────────────────────────
 
 clear
-echo ""
-echo -e "  ${BOLD}${WHITE}┌─────────────────────────────────────────────┐${RESET}"
-echo -e "  ${BOLD}${WHITE}│${RESET}                                             ${BOLD}${WHITE}│${RESET}"
-echo -e "  ${BOLD}${WHITE}│${RESET}   ${BOLD}${CYAN}✦  self-care  —  deploy setup${RESET}             ${BOLD}${WHITE}│${RESET}"
-echo -e "  ${BOLD}${WHITE}│${RESET}                                             ${BOLD}${WHITE}│${RESET}"
-echo -e "  ${BOLD}${WHITE}└─────────────────────────────────────────────┘${RESET}"
-echo ""
-echo -e "  ${DIM}Заполнит конфиги, зашифрует секреты и подготовит"
-echo -e "  сервер к деплою. Руками ничего редактировать не нужно.${RESET}"
-echo ""
+printf "\n"
+printf "  ${BOLD}${WHITE}self-care${RESET} ${GRAY}·${RESET} deploy setup\n"
+printf "\n"
+divider
+printf "\n"
+printf "  Заполнит конфиги и зашифрует секреты.\n"
+printf "  ${DIM}Руками ничего редактировать не нужно.${RESET}\n"
+printf "\n"
 
 # ─── Сервер ───────────────────────────────────────────────────────────────────
 
-header "Сервер"
-echo ""
+section "Сервер"
+printf "\n"
 
 ask "IP адрес VPS" VPS_HOST
 
-echo ""
-info "Домен можно пропустить — API будет доступен по IP без SSL"
-printf "  ${CYAN}›${RESET} ${WHITE}Домен API${RESET} ${GRAY}[Enter = пропустить]${RESET}: "
+printf "\n"
+info "Домен можно пропустить — API будет работать по IP без SSL"
+printf "  ${CYAN}?${RESET}  ${WHITE}Домен API${RESET} ${GRAY}(Enter = пропустить)${RESET}: "
 read -r DOMAIN
 DOMAIN="${DOMAIN:-$VPS_HOST}"
 
-if [[ "$DOMAIN" == "$VPS_HOST" ]]; then
-    warn "SSL не будет настроен — certbot отключён"
-fi
+[[ "$DOMAIN" == "$VPS_HOST" ]] && warn "SSL не будет настроен — certbot отключён"
 
 # ─── GitHub ───────────────────────────────────────────────────────────────────
 
-header "GitHub"
-echo ""
+section "GitHub"
+printf "\n"
 
-ask "Username" GITHUB_USER
-ask "Namespace (org или username)" GITHUB_NS "$GITHUB_USER"
+ask "Username"                       GITHUB_USER
+ask "Namespace (org или username)"   GITHUB_NS "$GITHUB_USER"
 
-# ─── Секреты ──────────────────────────────────────────────────────────────────
+# ─── Секреты приложения ───────────────────────────────────────────────────────
 
-header "Секреты приложения"
-echo ""
+section "Секреты приложения"
+printf "\n"
 
-ask_secret "Пароль PostgreSQL"  PG_PASSWORD  true
-echo ""
-ask_secret "JWT Secret"         JWT_SECRET   true
+ask_secret "Пароль PostgreSQL"   PG_PASSWORD  true
+printf "\n"
+ask_secret "JWT Secret"          JWT_SECRET   true
 
 # ─── GitHub PAT ───────────────────────────────────────────────────────────────
 
-header "GitHub PAT"
-echo ""
+section "GitHub PAT"
+printf "\n"
 info "Нужен с правами packages:read"
 info "github.com → Settings → Developer settings → Personal access tokens"
-echo ""
+printf "\n"
+
 ask_secret "Personal Access Token" GITHUB_PAT
 
 # ─── GitHub Runner ────────────────────────────────────────────────────────────
 
-header "GitHub Actions Runner"
-echo ""
-info "Репо self-care-backend → Settings → Actions → Runners → New self-hosted runner"
-warn "Токен живёт 1 час — запусти ansible сразу после этого скрипта"
-echo ""
+section "GitHub Actions Runner"
+printf "\n"
+info "self-care-backend → Settings → Actions → Runners → New self-hosted runner"
+warn "Токен живёт 1 час — запускай ansible сразу после этого скрипта"
+printf "\n"
+
 ask_secret "Runner token" RUNNER_TOKEN
 
 # ─── OpenRouter ───────────────────────────────────────────────────────────────
 
-header "OpenRouter"
-echo ""
+section "OpenRouter"
+printf "\n"
 info "openrouter.ai → Keys"
-echo ""
+printf "\n"
+
 ask_secret "API key" OPENROUTER_API_KEY
 
 # ─── Vault ────────────────────────────────────────────────────────────────────
 
-header "Ansible Vault"
-echo ""
-info "Этим паролем зашифрованы все секреты в репозитории — запомни его"
-echo ""
+section "Ansible Vault"
+printf "\n"
+info "Этим паролем зашифрованы все секреты в репо — запомни его"
+printf "\n"
+
 ask_secret "Vault password" VAULT_PASS
 
 # ─── Среда ────────────────────────────────────────────────────────────────────
 
-header "Среда приложения"
-echo ""
-echo -e "  ${GRAY}1)${RESET} ${WHITE}production${RESET}  ${DIM}— ошибки скрыты, только generic 500${RESET}"
-echo -e "  ${GRAY}2)${RESET} ${WHITE}preview${RESET}     ${DIM}— полный текст ошибок в ответе API${RESET}"
-echo ""
-printf "  ${CYAN}›${RESET} ${WHITE}Выбор${RESET} ${GRAY}[1]${RESET}: "
+section "Среда приложения"
+printf "\n"
+printf "  ${GRAY}1)${RESET}  production  ${DIM}— ошибки скрыты, только generic 500${RESET}\n"
+printf "  ${GRAY}2)${RESET}  preview     ${DIM}— полный текст ошибок в ответе API${RESET}\n"
+printf "\n"
+
+printf "  ${CYAN}?${RESET}  ${WHITE}Выбор${RESET} ${GRAY}(1)${RESET}: "
 read -r ENV_CHOICE
 ENV_CHOICE="${ENV_CHOICE:-1}"
 case "$ENV_CHOICE" in
     2) APP_ENV="preview"    ;;
     *) APP_ENV="production" ;;
 esac
-echo ""
-success "APP_ENV=${APP_ENV}"
+printf "\n"
+ok "APP_ENV=${BOLD}${APP_ENV}${RESET}"
 
 # ─── Применяем ────────────────────────────────────────────────────────────────
 
-step "Применяю настройки..."
-echo ""
+section "Применяю настройки"
+printf "\n"
 
 sed_inplace \
     -e "s|api.YOUR_DOMAIN.ru|$DOMAIN|g" \
@@ -209,11 +187,13 @@ sed_inplace \
     -e "s|YOUR_RUNNER_REPO|$GITHUB_NS/self-care-backend|g" \
     -e "s|^app_env:.*|app_env: $APP_ENV|" \
     group_vars/all/vars.yml
-success "group_vars/all/vars.yml"
+ok "group_vars/all/vars.yml"
 
 if [[ "$DOMAIN" == "$VPS_HOST" ]]; then
-    sed_inplace 's/    - certbot/    # - certbot  # включить когда появится домен/' playbooks/setup.yml
-    success "certbot отключён в playbooks/setup.yml"
+    sed_inplace \
+        's/    - certbot/    # - certbot  # включить когда появится домен/' \
+        playbooks/setup.yml
+    ok "certbot отключён в playbooks/setup.yml"
 fi
 
 cat > group_vars/all/vault.yml <<EOF
@@ -223,31 +203,29 @@ vault_github_pat: $GITHUB_PAT
 vault_github_runner_token: $RUNNER_TOKEN
 vault_openrouter_api_key: $OPENROUTER_API_KEY
 EOF
-success "group_vars/all/vault.yml"
+ok "group_vars/all/vault.yml"
 
 echo "$VAULT_PASS" > .vault_pass
 chmod 600 .vault_pass
-success ".vault_pass (600)"
+ok ".vault_pass  ${DIM}(chmod 600)${RESET}"
 
 ansible-vault encrypt group_vars/all/vault.yml
-success "vault.yml зашифрован (AES256)"
+ok "vault.yml зашифрован  ${DIM}(AES256)${RESET}"
 
 ansible-galaxy collection install -r requirements.yml --quiet
-success "Ansible-коллекции установлены"
+ok "Ansible-коллекции установлены"
 
 export VPS_HOST="$VPS_HOST"
 
 # ─── Готово ───────────────────────────────────────────────────────────────────
 
-echo ""
-echo -e "  ${GRAY}$(printf '─%.0s' {1..46})${RESET}"
-echo ""
-echo -e "  ${BOLD}${GREEN}✓  Готово!${RESET}"
-echo ""
-echo -e "  Запусти:"
-echo ""
-echo -e "  ${CYAN}export VPS_HOST=${VPS_HOST}${RESET}"
-echo -e "  ${CYAN}ansible-playbook playbooks/setup.yml${RESET}"
-echo ""
+printf "\n"
+divider
+printf "\n"
+printf "  ${BOLD}${GREEN}✔  Готово!${RESET}  Запусти:\n"
+printf "\n"
+printf "  ${CYAN}export VPS_HOST=%s${RESET}\n" "$VPS_HOST"
+printf "  ${CYAN}ansible-playbook playbooks/setup.yml${RESET}\n"
+printf "\n"
 info ".vault_pass сохранён локально — не коммить его"
-echo ""
+printf "\n"
