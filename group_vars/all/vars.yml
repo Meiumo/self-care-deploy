@@ -1,9 +1,10 @@
 app_user: selfcare
 app_dir: /opt/selfcare/backend
+app_env: production
 
 domain: api.selfcareapp.ru
 
-github_actor: Meiumo
-github_image: "ghcr.io/Meiumo/self-care-backend/api"
+github_actor: meiumo
+github_image: "ghcr.io/meiumo/self-care-backend/api"
 github_runner_version: "2.334.0"
 github_runner_url: "https://github.com/Meiumo/self-care-backend"

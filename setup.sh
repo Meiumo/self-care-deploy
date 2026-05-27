@@ -90,6 +90,21 @@ ask_secret "OpenRouter API key"                         OPENROUTER_API_KEY
 echo ""
 ask_secret "Пароль для ansible-vault (запомни его)"     VAULT_PASS
 
+# ─── Среда приложения ─────────────────────────────────────────────────────────
+
+echo ""
+echo "Выбери среду приложения:"
+echo "  1) production  — ошибки скрыты, только generic 500 (для реальных пользователей)"
+echo "  2) preview     — полный текст ошибок в ответе API (для разработки и тестирования)"
+echo ""
+read -rp "$(echo -e "${CYAN}?${NC} Среда [1]: ")" ENV_CHOICE
+ENV_CHOICE="${ENV_CHOICE:-1}"
+case "$ENV_CHOICE" in
+    2) APP_ENV="preview"    ;;
+    *) APP_ENV="production" ;;
+esac
+echo "  → APP_ENV=$APP_ENV"
+
 # ─── Применяем ────────────────────────────────────────────────────────────────
 
 echo ""
@@ -101,6 +116,7 @@ sed_inplace \
     -e "s|YOUR_GITHUB_USERNAME|$GITHUB_USER|g" \
     -e "s|YOUR_NAMESPACE|$GITHUB_NS|g" \
     -e "s|YOUR_RUNNER_REPO|$GITHUB_NS/self-care-backend|g" \
+    -e "s|^app_env:.*|app_env: $APP_ENV|" \
     group_vars/all/vars.yml
 
 # Если домен не задан (используется IP) — отключаем certbot
